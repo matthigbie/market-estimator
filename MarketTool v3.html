@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S&P 500 Total Return Estimator</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 900px; margin: 20px auto; background-color: #f0f2f5; padding: 10px; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        .header h1 { font-size: 1.5rem; margin-bottom: 5px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+        .input-box { display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 5px; color: #2c3e50; font-size: 0.85em; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; background: #fafafa; }
+        .results-container { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .res-box { background: #2c3e50; color: white; padding: 15px; border-radius: 10px; text-align: center; }
+        .res-box.total { background: #27ae60; grid-column: span 2; }
+        .label-text { font-size: 0.8em; opacity: 0.8; display: block; margin-bottom: 5px; }
+        .val-text { font-size: 1.4em; font-weight: bold; display: block; }
+        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; font-size: 0.8em; color: #7f8c8d; text-align: center; }
+        .btn-reset { margin-top: 10px; background: none; border: 1px solid #3498db; color: #3498db; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; }
+        .btn-reset:hover { background: #3498db; color: white; }
+        @media (max-width: 600px) { .grid, .results-container { grid-template-columns: 1fr; } .res-box.total { grid-column: span 1; } }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h1>S&P 500 Total Return Estimator</h1>
+        <p>Projections for 2026 - 2036</p>
+    </div>
+    
+    <div class="grid">
+        <div class="input-box">
+            <label>Current S&P 500 Level (2026)</label>
+            <input type="number" id="currPrice" value="7000">
+        </div>
+        <div class="input-box">
+            <label>2026 Consensus EPS ($)</label>
+            <input type="number" id="eps2026" value="320.00">
+        </div>
+        <div class="input-box">
+            <label>Annual EPS Growth (2026-2036) %</label>
+            <input type="number" id="growthRate" value="7" step="0.1">
+        </div>
+        <div class="input-box">
+            <label>Future P/E Ratio (in 2036)</label>
+            <input type="number" id="targetPE" value="19" step="0.5">
+        </div>
+        <div class="input-box">
+            <label>Avg Annual Dividend Yield %</label>
+            <input type="number" id="divYield" value="1.2" step="0.1">
+        </div>
+        <div class="input-box">
+            <label>Initial Investment ($)</label>
+            <input type="number" id="invAmount" value="10000">
+        </div>
+    </div>
+
+    <div class="results-container">
+        <div class="res-box"><span class="label-text">2036 Price Target</span><span class="val-text" id="resPrice">0</span></div>
+        <div class="res-box"><span class="label-text">2036 Annual EPS</span><span class="val-text" id="resEPS">$0</span></div>
+        <div class="res-box"><span class="label-text">Annual Price Return</span><span class="val-text" id="resCAGR">0%</span></div>
+        <div class="res-box"><span class="label-text">Annual Total Return*</span><span class="val-text" id="resTotalCAGR">0%</span></div>
+        <div class="res-box total"><span class="label-text">Value of Investment in 2036</span><span class="val-text" id="resFutureVal">$0</span></div>
+    </div>
+
+    <div class="footer">
+        <p><strong>Disclaimer:</strong> This tool is for educational and informational purposes only and does not constitute financial advice. Projections are based on mathematical assumptions and are not guarantees of future performance. Stock market investments carry inherent risks.</p>
+        <p><em>Last Updated: <span id="lastUpdated"></span></em></p>
+        <button class="btn-reset" onclick="window.location.reload()">Reset to Defaults</button>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputs = document.querySelectorAll('input');
+        document.getElementById('lastUpdated').innerText = new Date().toLocaleDateString();
+        
+        function calculate() {
+            const currPrice = parseFloat(document.getElementById('currPrice').value) || 1;
+            const eps26 = parseFloat(document.getElementById('eps2026').value) || 0;
+            const growth = (parseFloat(document.getElementById('growthRate').value) || 0) / 100;
+            const pe = parseFloat(document.getElementById('targetPE').value) || 0;
+            const divYield = (parseFloat(document.getElementById('divYield').value) || 0) / 100;
+            const initialInv = parseFloat(document.getElementById('invAmount').value) || 0;
+
+            const eps36 = eps26 * Math.pow((1 + growth), 10);
+            const price36 = eps36 * pe;
+            const priceCAGR = (Math.pow((price36 / currPrice), 0.1) - 1);
+            const totalCAGR = priceCAGR + divYield;
+            const futureVal = initialInv * Math.pow((1 + totalCAGR), 10);
+
+            document.getElementById('resEPS').innerText = '$' + eps36.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('resPrice').innerText = Math.round(price36).toLocaleString();
+            document.getElementById('resCAGR').innerText = (priceCAGR * 100).toFixed(2) + '%';
+            document.getElementById('resTotalCAGR').innerText = (totalCAGR * 100).toFixed(2) + '%';
+            document.getElementById('resFutureVal').innerText = '$' + Math.round(futureVal).toLocaleString();
+        }
+
+        inputs.forEach(input => input.addEventListener('input', calculate));
+        calculate();
+    });
+</script>
+</body>
+</html>
